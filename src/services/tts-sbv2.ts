@@ -7,7 +7,7 @@
  *   GET /voice?text=...&model_id=X&speaker_id=Y&style=Z&language=JP → WAV
  */
 
-import type { TTSEngine, TTSSpeaker } from "./tts";
+import type { TTSEngine, TTSSpeaker, TTSynthesisOptions } from "./tts";
 import { getSBV2BaseUrl } from "./tts";
 
 /**
@@ -91,7 +91,7 @@ export const sbv2Engine: TTSEngine = {
     return speakers;
   },
 
-  async synthesize(text: string, voiceId?: string): Promise<ArrayBuffer> {
+  async synthesize(text: string, voiceId?: string, options?: TTSynthesisOptions): Promise<ArrayBuffer> {
     let modelId = 0;
     let speakerName = "";
     let styleName = "Neutral";
@@ -114,7 +114,7 @@ export const sbv2Engine: TTSEngine = {
       params.set("speaker_name", speakerName);
     }
 
-    const r = await fetch(directUrl(`/voice?${params.toString()}`), { method: "GET" });
+    const r = await fetch(directUrl(`/voice?${params.toString()}`), { method: "GET", signal: options?.signal });
     if (!r.ok) {
       throw new Error(`SBV2 synthesis failed (${r.status})`);
     }

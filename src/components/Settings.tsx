@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { Toast } from "@/components/ui/toast";
 import { useI18n } from "@/i18n";
+import { OpenRouterPresets } from "@/components/OpenRouterPresets";
 import { ChevronDown, Copy, RefreshCw, Trash2 } from "lucide-react";
 import {
   getApiKey,
@@ -20,6 +21,7 @@ import {
   setOpenRouterApiKey,
   clearOpenRouterApiKey,
   getOpenRouterModel,
+  DEFAULT_OPENROUTER_MODEL,
   setOpenRouterModel,
   getLocalBaseUrl,
   setLocalBaseUrl,
@@ -974,6 +976,12 @@ export function Settings() {
     }
   };
 
+  const editOpenRouterModel = (model: string) => {
+    setOpenrouterModelState(model);
+    setOpenrouterCapabilities(null);
+    setOpenrouterCapabilityError(null);
+  };
+
   const handleCheckForUpdates = async () => {
     if (isCheckingForUpdates || isInstallingUpdate) return;
 
@@ -1496,7 +1504,7 @@ export function Settings() {
                   label={t("api.model")}
                   description={
                     <>
-                      {t("settings.modelHelp", { example: "google/gemini-2.0-flash-001" }).split("openrouter.ai/models")[0]}
+                      {t("settings.modelHelp", { example: DEFAULT_OPENROUTER_MODEL }).split("openrouter.ai/models")[0]}
                       <a
                         href="https://openrouter.ai/models"
                         target="_blank"
@@ -1509,15 +1517,13 @@ export function Settings() {
                   }
                   controlClassName="lg:min-w-[320px] lg:max-w-[420px]"
                   control={
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      <OpenRouterPresets model={openrouterModel} onChange={editOpenRouterModel} />
                       <Input
-                        placeholder="anthropic/claude-sonnet-4-6"
+                        placeholder={DEFAULT_OPENROUTER_MODEL}
+                        aria-label={t("api.model")}
                         value={openrouterModel}
-                        onChange={(e) => {
-                          setOpenrouterModelState(e.target.value);
-                          setOpenrouterCapabilities(null);
-                          setOpenrouterCapabilityError(null);
-                        }}
+                        onChange={(e) => editOpenRouterModel(e.target.value)}
                         className="flex-1"
                       />
                       <Button

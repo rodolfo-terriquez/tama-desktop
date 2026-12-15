@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           # macOS ARM (Apple Silicon M1+)
-          - platform: macos-14
+          - platform: macos-15
             args: --target aarch64-apple-darwin
             rust_target: aarch64-apple-darwin
             bindgen_target: aarch64-apple-darwin

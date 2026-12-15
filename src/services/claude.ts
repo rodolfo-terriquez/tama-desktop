@@ -82,8 +82,15 @@ const STORAGE_KEYS = {
   LOCAL_API_KEY: "tama_local_llm_api_key",
 } as const;
 
-const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-6";
-const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-sonnet-4-6";
+const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5";
+export const DEFAULT_OPENROUTER_MODEL = "deepseek/deepseek-v4.1-flash-1214";
+export const OPENROUTER_PRESETS = [
+  { id: DEFAULT_OPENROUTER_MODEL, name: "DeepSeek V4.1 Flash 1214" },
+  { id: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash" },
+  { id: "meta/muse-ember-1.1:free", name: "Muse Ember 1.1" },
+  { id: "minimax/minimax-m3.1-flash", name: "MiniMax M3.1 Flash" },
+  { id: "openai/gpt-6-luna", name: "GPT-6 Luna" },
+];
 export const DEFAULT_LOCAL_BASE_URL = "http://127.0.0.1:11434/v1";
 export const DEFAULT_LOCAL_MODEL = "llama3.2";
 const MAX_TOOL_ROUNDS = 3;
@@ -398,7 +405,7 @@ function anthropicToolsToOpenRouter(tools: ToolDefinition[]) {
 async function callAnthropic(
   systemPrompt: string,
   messages: AnthropicApiMessage[],
-  options?: { tools?: ToolDefinition[]; maxTokens?: number }
+  options?: { tools?: ToolDefinition[]; maxTokens?: number; conversation?: boolean }
 ): Promise<{ text: string; toolCalls: ToolCall[]; isToolUse: boolean; rawContent: ContentBlock[] }> {
   const apiKey = getApiKey();
   if (!apiKey) throw new ClaudeError("Anthropic API key not set");
@@ -411,6 +418,8 @@ async function callAnthropic(
       messages,
     };
     if (options?.tools) body.tools = options.tools;
+    // Sonnet 5.5 can skip up-front thinking while retaining tool reasoning.
+    if (options?.conversation) body.thinking = { type: "between_tools" };
 
     let response: Response;
     try {
@@ -775,7 +784,10 @@ function getReasoningRequest(
     return { effort, exclude: true };
   }
 
-  if (options?.requestKind !== "structured" || config.label !== "OpenRouter") {
+  const fastConversation =
+    options?.requestKind === "conversation" &&
+    OPENROUTER_PRESETS.some(preset => preset.id === config.model);
+  if (config.label !== "OpenRouter" || (!fastConversation && options?.requestKind !== "structured")) {
     return undefined;
   }
 
@@ -905,7 +917,7 @@ export async function sendMessage(
     if (orMessages.length === 0) {
       orMessages = [{ role: "user", content: "会話を始めてください。" }];
     }
-    const result = await callConfiguredOpenAICompatible(systemPrompt, orMessages);
+    const result = await callConfiguredOpenAICompatible(systemPrompt, orMessages, { requestKind: "conversation" });
     if (!result.text) throw buildNoFinalAnswerError("the conversation", result);
     return result.text;
   }
@@ -914,7 +926,7 @@ export async function sendMessage(
   if (apiMessages.length === 0) {
     apiMessages = [{ role: "user", content: "会話を始めてください。" }];
   }
-  const result = await callAnthropic(systemPrompt, apiMessages);
+  const result = await callAnthropic(systemPrompt, apiMessages, { conversation: true });
   if (!result.text) throw new ClaudeError("No text content in response");
   return result.text;
 }
@@ -951,6 +963,7 @@ async function sendMessageWithToolsAnthropic(
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const result = await callAnthropic(systemPrompt, apiMessages, {
+      conversation: true,
       tools,
     });
 
@@ -986,6 +999,7 @@ async function sendMessageWithToolsOR(
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const result = await callConfiguredOpenAICompatible(systemPrompt, orMessages, {
+      requestKind: "conversation",
       tools,
     });
 

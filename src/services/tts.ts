@@ -30,6 +30,7 @@ export interface TTSEngine {
 }
 
 export interface TTSynthesisOptions {
+  signal?: AbortSignal;
   speechRate?: number;
 }
 
@@ -37,11 +38,13 @@ export interface SpeakOptions {
   voiceId?: string;
   speechRate?: number;
   onAmplitude?: (amplitude: number) => void;
+  onStart?: () => void;
   amplitudeSampleRate?: number;
 }
 
 interface PlayAudioOptions {
   onAmplitude?: (amplitude: number) => void;
+  onStart?: () => void;
   amplitudeSampleRate?: number;
   interruptionToken?: number;
 }
@@ -209,9 +212,12 @@ let sharedAudioContext: AudioContext | null = null;
 let currentSource: AudioBufferSourceNode | null = null;
 let isCurrentlyPlaying = false;
 let cancelledToken = 0;
+let synthesis: AbortController | null = null;
 
 function cancelActivePlayback(): number {
   cancelledToken += 1;
+  synthesis?.abort();
+  synthesis = null;
 
   if (currentSource && isCurrentlyPlaying) {
     try {
@@ -310,7 +316,15 @@ export async function playAudio(
       return;
     }
 
-    source.start();
+    try {
+      source.start();
+    } catch (error) {
+      if (amplitudeInterval) clearInterval(amplitudeInterval);
+      currentSource = null;
+      isCurrentlyPlaying = false;
+      throw error;
+    }
+    options?.onStart?.();
   });
 }
 
@@ -436,45 +450,60 @@ export async function initializeTTS(engineType?: TTSEngineType): Promise<{
 
 /**
  * Synthesize and play text using the active engine.
- * Long text is split into sentences and pipelined: all sentences begin
- * synthesizing in parallel, but play back sequentially. This means the
- * first sentence is heard almost immediately while the rest are still
- * being generated.
+ * Give the first sentence exclusive access to the local engine. Prepare
+ * only the next sentence while this one plays, and observe errors immediately
+ * even when playback is interrupted before we consume the next result.
  */
 export async function speak(text: string, options?: SpeakOptions): Promise<void> {
   const engine = getEngine();
   const voiceId = options?.voiceId ?? getStoredVoiceId() ?? undefined;
   const speechRate = clampSpeechRate(options?.speechRate ?? getStoredSpeechRate());
-  const playOpts = {
-    onAmplitude: options?.onAmplitude,
-    amplitudeSampleRate: options?.amplitudeSampleRate,
-  };
   const interruptionToken = cancelActivePlayback();
-
-  text = stripSpacesBetweenJapanese(
-    stripJapaneseReadingAnnotations(stripEmoji(text))
+  const sentences = splitIntoSentences(
+    stripSpacesBetweenJapanese(stripJapaneseReadingAnnotations(stripEmoji(text)))
   );
-  if (!text) return;
+  if (!sentences.length) return;
 
-  const sentences = splitIntoSentences(text);
-  if (sentences.length <= 1) {
-    const audioData = await engine.synthesize(text, voiceId, { speechRate });
-    if (cancelledToken !== interruptionToken) return;
-    await playAudio(audioData, { ...playOpts, interruptionToken });
-    return;
-  }
+  const controller = new AbortController();
+  synthesis = controller;
+  const prepare = async (sentence: string) => {
+    const request = new AbortController();
+    const abort = () => request.abort();
+    controller.signal.addEventListener("abort", abort, { once: true });
+    const timeout = setTimeout(abort, 30000);
+    try {
+      const data = await engine.synthesize(sentence, voiceId, {
+        speechRate,
+        signal: request.signal,
+      });
+      return { data };
+    } catch (error) {
+      return { error };
+    } finally {
+      clearTimeout(timeout);
+      controller.signal.removeEventListener("abort", abort);
+    }
+  };
 
-  // Kick off all synthesis requests in parallel
-  const synthPromises = sentences.map((s) =>
-    engine.synthesize(s, voiceId, { speechRate })
-  );
-
-  // Play each segment in order as it becomes ready
-  for (const promise of synthPromises) {
-    if (cancelledToken !== interruptionToken) return;
-    const audioData = await promise;
-    if (cancelledToken !== interruptionToken) return;
-    await playAudio(audioData, { ...playOpts, interruptionToken });
+  try {
+    let pending = prepare(sentences[0]);
+    for (let i = 0; i < sentences.length; i++) {
+      const result = await pending;
+      if (controller.signal.aborted) return;
+      if ("error" in result) throw result.error;
+      await playAudio(result.data, {
+        ...options,
+        interruptionToken,
+        onStart: () => {
+          if (i === 0) options?.onStart?.();
+          if (i + 1 < sentences.length) pending = prepare(sentences[i + 1]);
+        },
+      });
+      if (controller.signal.aborted) return;
+    }
+  } finally {
+    controller.abort();
+    if (synthesis === controller) synthesis = null;
   }
 }
 

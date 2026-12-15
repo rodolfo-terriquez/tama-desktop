@@ -1,3 +1,4 @@
+import { useVoiceReply } from "@/hooks/useVoiceReply";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -57,6 +58,13 @@ export function OngoingChatScreen({ chatId, onBack, onContextChange }: OngoingCh
   >("idle");
   const [amplitude, setAmplitude] = useState(0);
   const [showCaptions, setShowCaptions] = useState(true);
+  const { playReply, transcript } = useVoiceReply(messages, ttsAvailable, setAmplitude, setShowCaptions);
+  const voiceSession = useRef(0);
+  useEffect(() => () => {
+    voiceSession.current++;
+    stopCurrentAudio();
+  }, []);
+
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<Message[]>([]);
@@ -116,7 +124,7 @@ export function OngoingChatScreen({ chatId, onBack, onContextChange }: OngoingCh
   );
 
   const sendAndRespond = useCallback(
-    async (text: string) => {
+    async (text: string, onReply?: (message: Message) => void) => {
       if (!text.trim() || !chat) return;
 
       setError(null);
@@ -154,6 +162,7 @@ export function OngoingChatScreen({ chatId, onBack, onContextChange }: OngoingCh
         };
 
         const withAssistant = [...withUser, assistantMessage];
+        onReply?.(assistantMessage);
         setMessages(withAssistant);
 
         const updated: OngoingChat = {
@@ -206,24 +215,20 @@ export function OngoingChatScreen({ chatId, onBack, onContextChange }: OngoingCh
       }
 
       setVoiceConvState("thinking");
-      const result = await sendAndRespond(transcript);
-
-      if (sessionEndedRef.current) return;
-
-      if (result && ttsAvailable) {
-        setVoiceConvState("speaking");
-        try {
-          await speak(result.response, { onAmplitude: setAmplitude });
-        } catch (err) {
-          console.error("TTS error:", err);
-        }
-      }
-
-      if (sessionEndedRef.current) return;
+      const session = voiceSession.current;
+      let playback: Promise<void> | undefined;
+      await sendAndRespond(transcript, message => {
+        if (session !== voiceSession.current) return;
+        if (ttsAvailable) setVoiceConvState("speaking");
+        // Start synthesis while the full exchange is being saved.
+        playback = playReply(message);
+      });
+      await playback;
+      if (sessionEndedRef.current || session !== voiceSession.current) return;
       setVoiceConvState("listening");
       setAmplitude(0);
     },
-    [sendAndRespond, ttsAvailable]
+    [playReply, sendAndRespond, ttsAvailable]
   );
 
   const {
@@ -285,6 +290,7 @@ export function OngoingChatScreen({ chatId, onBack, onContextChange }: OngoingCh
   }, [startVAD, t]);
 
   const handleSwitchToText = useCallback(() => {
+    voiceSession.current++;
     stopVAD();
     stopCurrentAudio();
     setInputMode("text");
@@ -361,7 +367,7 @@ export function OngoingChatScreen({ chatId, onBack, onContextChange }: OngoingCh
 
   // ── Voice mode layout ──
   if (inputMode === "voice") {
-    const hasTranscript = showCaptions && messages.length > 0;
+    const hasTranscript = showCaptions && transcript.length > 0;
 
     return (
       <div className="flex flex-col h-screen max-w-3xl mx-auto overflow-hidden">
@@ -404,7 +410,7 @@ export function OngoingChatScreen({ chatId, onBack, onContextChange }: OngoingCh
             }`}
           >
             <div className="flex-1 min-h-0">
-              <TranscriptBubbles messages={messages} visibleCount={4} />
+              <TranscriptBubbles messages={transcript} visibleCount={4} />
             </div>
           </div>
         </div>
@@ -421,6 +427,11 @@ export function OngoingChatScreen({ chatId, onBack, onContextChange }: OngoingCh
 
         <div className="flex flex-shrink-0 flex-wrap justify-center gap-3 px-4 py-3">
           <SpeechRateControl />
+          {voiceConvState === "speaking" && (
+            <Button variant="outline" size="sm" onClick={stopCurrentAudio}>
+              {t("scenario.stopSpeech")}
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => setShowCaptions(!showCaptions)}>
             {showCaptions ? t("scenario.hideTranscript") : t("scenario.showTranscript")}
           </Button>

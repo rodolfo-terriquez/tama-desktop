@@ -1,3 +1,4 @@
+import { useVoiceReply } from "@/hooks/useVoiceReply";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -73,6 +74,13 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
   }>({ available: false, speakerName: "", checked: false });
   const [error, setError] = useState<string | null>(null);
   const [showCaptions, setShowCaptions] = useState(false);
+  const { playReply, transcript } = useVoiceReply(messages, ttsStatus.available, setAmplitude, setShowCaptions);
+  const voiceSession = useRef(0);
+  useEffect(() => () => {
+    voiceSession.current++;
+    stopCurrentAudio();
+  }, []);
+
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [detailsExpanded, setDetailsExpanded] = useState(!scenario.isCustom);
   const [isLoading, setIsLoading] = useState(false);
@@ -343,24 +351,24 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
 
   const respondToVoiceTurn = useCallback(
     async (transcript: string) => {
+      const session = voiceSession.current;
       try {
         const result = await sendAndRespond(transcript);
+        if (session !== voiceSession.current) return;
         if (sessionEndedRef.current) return;
 
         if (result && ttsStatus.available) {
           conversationStateRef.current = "speaking";
           setConversationState("speaking");
-          try {
-            await speak(result.response, { onAmplitude: setAmplitude });
-          } catch (err) {
-            console.error("TTS error:", err);
-          }
-          // Wait for audio to fully clear before resuming mic
-          await new Promise((r) => setTimeout(r, 600));
+          await playReply(result.assistantMessage);
+          // Let the last audio clear before resuming automatic capture.
+          if (voiceInputMode === "automatic") await new Promise(r => setTimeout(r, 600));
+        } else if (result) {
+          setShowCaptions(true);
         }
       } finally {
-        voiceTurnInFlightRef.current = false;
-        if (!sessionEndedRef.current) {
+        if (session === voiceSession.current && !sessionEndedRef.current) {
+          voiceTurnInFlightRef.current = false;
           setAmplitude(0);
           resumeVADRef.current();
           conversationStateRef.current = "listening";
@@ -368,7 +376,7 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
         }
       }
     },
-    [sendAndRespond, ttsStatus.available]
+    [playReply, sendAndRespond, ttsStatus.available, voiceInputMode]
   );
 
   const finalizePendingVoiceTurn = useCallback(() => {
@@ -550,6 +558,7 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
 
   // --- Start session (always starts in voice mode) ---
   const handleStartConversation = useCallback(async () => {
+    const session = voiceSession.current;
     resetPendingVoiceTurn();
     setRunMode("conversation");
     setStarted(true);
@@ -560,6 +569,7 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
     try {
       const includeFlashcardVocab = userProfile?.include_flashcard_vocab_in_conversations ?? true;
       await startVAD(getStartVADOptions());
+      if (session !== voiceSession.current || sessionEndedRef.current) return;
       pauseVADRef.current();
 
       const systemPrompt = buildScenarioPrompt(
@@ -582,6 +592,8 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
         content: response,
         timestamp: new Date().toISOString(),
       };
+      // A late greeting must never replace a newer text-mode exchange.
+      if (sessionEndedRef.current || session !== voiceSession.current) return;
       setMessages([assistantMessage]);
 
       if (ttsStatus.available) {
@@ -589,20 +601,19 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
         pauseVADRef.current();
         conversationStateRef.current = "speaking";
         setConversationState("speaking");
-        try {
-          await speak(response, { onAmplitude: setAmplitude });
-        } catch (err) {
-          console.error("TTS error:", err);
-        }
-        // Wait for audio to fully clear before resuming mic
-        await new Promise((r) => setTimeout(r, 600));
+        await playReply(assistantMessage);
+        if (voiceInputMode === "automatic") await new Promise(r => setTimeout(r, 600));
+      } else {
+        setShowCaptions(true);
       }
 
+      if (session !== voiceSession.current || sessionEndedRef.current) return;
       setAmplitude(0);
       resumeVADRef.current();
       conversationStateRef.current = "listening";
       setConversationState("listening");
     } catch (err) {
+      if (sessionEndedRef.current || session !== voiceSession.current) return;
       console.error("Error starting session:", err);
       await stopVAD();
       setError(err instanceof Error ? err.message : t("scenario.failedToStart"));
@@ -610,10 +621,11 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
       conversationStateRef.current = "idle";
       setConversationState("idle");
     }
-  }, [getStartVADOptions, resetPendingVoiceTurn, scenario, t, ttsStatus.available, startVAD, stopVAD, userProfile]);
+  }, [playReply, voiceInputMode, getStartVADOptions, resetPendingVoiceTurn, scenario, t, ttsStatus.available, startVAD, stopVAD, userProfile]);
 
   // --- Mode switching ---
   const handleSwitchToText = useCallback(() => {
+    voiceSession.current++;
     resetPendingVoiceTurn();
     pauseVAD();
     stopCurrentAudio();
@@ -768,7 +780,7 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
                   onClick={handleStartConversation}
                   className="w-full"
                   size="lg"
-                  disabled={!ttsStatus.available || vadLoading}
+                  disabled={!ttsStatus.checked || vadLoading}
                 >
                   {t("scenario.startSession")}
                 </Button>
@@ -839,7 +851,7 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
 
   // ── Voice mode ──
   if (inputMode === "voice") {
-    const hasTranscript = showCaptions && messages.length > 0;
+    const hasTranscript = showCaptions && transcript.length > 0;
 
     return (
       <div className="flex h-full flex-col max-w-3xl mx-auto overflow-hidden">
@@ -882,7 +894,7 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
             }`}
           >
             <div className="flex-1 min-h-0">
-              <TranscriptBubbles messages={messages} visibleCount={4} />
+              <TranscriptBubbles messages={transcript} visibleCount={4} />
             </div>
           </div>
         </div>
@@ -899,6 +911,11 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
 
         <div className="flex flex-shrink-0 flex-wrap justify-center gap-3 px-4 py-3">
           <SpeechRateControl />
+          {conversationState === "speaking" && (
+            <Button variant="outline" size="sm" onClick={stopCurrentAudio}>
+              {t("scenario.stopSpeech")}
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => setShowCaptions(!showCaptions)}>
             {showCaptions ? t("scenario.hideTranscript") : t("scenario.showTranscript")}
           </Button>

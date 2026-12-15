@@ -11,11 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChevronDown, RefreshCw } from "lucide-react";
 import { useI18n } from "@/i18n";
+import { OpenRouterPresets } from "@/components/OpenRouterPresets";
 import { getAppLocale } from "@/services/app-config";
 import {
   setApiKey,
   setLLMProvider,
   setOpenRouterApiKey,
+  DEFAULT_OPENROUTER_MODEL,
+  getOpenRouterModel,
   setOpenRouterModel,
   setLocalBaseUrl,
   setLocalModel,
@@ -41,7 +44,7 @@ export function ApiKeyDialog({ open, onComplete, onSkip }: ApiKeyDialogProps) {
   const [provider, setProvider] = useState<LLMProvider>("anthropic");
   const [anthropicKey, setAnthropicKey] = useState("");
   const [openrouterKey, setOpenrouterKey] = useState("");
-  const [openrouterModel, setOpenrouterModelState] = useState("anthropic/claude-sonnet-4-6");
+  const [openrouterModel, setOpenrouterModelState] = useState(getOpenRouterModel);
   const [localBaseUrl, setLocalBaseUrlState] = useState(DEFAULT_LOCAL_BASE_URL);
   const [localModel, setLocalModelState] = useState(DEFAULT_LOCAL_MODEL);
   const [localApiKey, setLocalApiKeyState] = useState("");
@@ -154,7 +157,7 @@ export function ApiKeyDialog({ open, onComplete, onSkip }: ApiKeyDialogProps) {
         }
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("api.title")}</DialogTitle>
           <DialogDescription>
@@ -262,8 +265,10 @@ export function ApiKeyDialog({ open, onComplete, onSkip }: ApiKeyDialogProps) {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">{t("api.model")}</label>
+                <OpenRouterPresets model={openrouterModel} onChange={setOpenrouterModelState} />
                 <Input
-                  placeholder="anthropic/claude-sonnet-4-6"
+                  placeholder={DEFAULT_OPENROUTER_MODEL}
+                  aria-label={t("api.model")}
                   value={openrouterModel}
                   onChange={(e) => setOpenrouterModelState(e.target.value)}
                 />

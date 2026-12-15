@@ -17,7 +17,8 @@ interface VoicevoxAudioQuery extends Record<string, unknown> {
 
 async function createAudioQuery(
   text: string,
-  speakerId: number
+  speakerId: number,
+  signal?: AbortSignal
 ): Promise<VoicevoxAudioQuery> {
   const params = new URLSearchParams({
     text,
@@ -26,7 +27,7 @@ async function createAudioQuery(
 
   const response = await fetch(
     `${VOICEVOX_BASE_URL}/audio_query?${params.toString()}`,
-    { method: "POST" }
+    { method: "POST", signal }
   );
 
   if (!response.ok) {
@@ -38,7 +39,8 @@ async function createAudioQuery(
 
 async function synthesizeFromQuery(
   query: VoicevoxAudioQuery,
-  speakerId: number
+  speakerId: number,
+  signal?: AbortSignal
 ): Promise<ArrayBuffer> {
   const params = new URLSearchParams({
     speaker: speakerId.toString(),
@@ -49,6 +51,7 @@ async function synthesizeFromQuery(
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal,
       body: JSON.stringify(query),
     }
   );
@@ -114,10 +117,10 @@ export const voicevoxEngine: TTSEngine = {
     options?: TTSynthesisOptions
   ): Promise<ArrayBuffer> {
     const speakerId = voiceId ? parseInt(voiceId, 10) : 2;
-    const query = await createAudioQuery(text, speakerId);
+    const query = await createAudioQuery(text, speakerId, options?.signal);
     if (options?.speechRate !== undefined) {
       query.speedScale = options.speechRate;
     }
-    return synthesizeFromQuery(query, speakerId);
+    return synthesizeFromQuery(query, speakerId, options?.signal);
   },
 };

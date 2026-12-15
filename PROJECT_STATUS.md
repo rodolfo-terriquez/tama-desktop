@@ -1,6 +1,6 @@
 # Tama Project Status
 
-Last updated: 2026-09-20
+Last updated: 2026-12-15
 
 This is the handoff document for active work. Read it before investigating or
 changing the project, and update it when the facts below change.
@@ -15,6 +15,19 @@ changing the project, and update it when the facts below change.
   `dist` frontend, native app binary and icons, and the explicitly configured
   `resources/silero_vad.onnx` file. Do not add handoff notes or correspondence
   to bundle resources or compile-time includes.
+
+## v1.3.10 release candidate
+
+- Voice transcripts now wait for local playback, with text fallback and a
+  stop control. Ongoing chat overlaps synthesis with saving the exchange.
+  Local engines prepare one sentence ahead. Push-to-talk skips the automatic
+  microphone cooldown in scenarios.
+- Direct Anthropic uses Sonnet 5.5. OpenRouter defaults to DeepSeek V4.1
+  Flash 1214 for unset models. Presets also include GLM 5.3 Flash, MiniMax
+  M3.1 Flash, Muse Ember 1.1 (free) and GPT-6 Luna. Stored selections remain
+  in effect. The release workflow uses macOS 15 after macOS 14 retirement.
+- Offline checks cover synthetic voice turns. Native playback, recognition,
+  provider compatibility and real end-to-end latency still need validation.
 
 ## Current production state
 
