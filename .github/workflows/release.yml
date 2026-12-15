@@ -2,6 +2,16 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      retry_platform:
+        description: Rebuild and sign one platform for the existing release matching package.json (main only)
+        type: choice
+        default: preflight
+        options:
+          - preflight
+          - windows-latest
+          - macos-26
+          - ubuntu-22.04
   release:
     types: [created]
 
@@ -14,22 +24,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # macOS ARM (Apple Silicon M1+)
-          - platform: macos-15
-            args: --target aarch64-apple-darwin
-            rust_target: aarch64-apple-darwin
-            bindgen_target: aarch64-apple-darwin
-          # Linux x64
-          - platform: ubuntu-22.04
-            args: ""
-            rust_target: x86_64-unknown-linux-gnu
-            bindgen_target: x86_64-unknown-linux-gnu
-          # Windows x64
-          - platform: windows-latest
-            args: ""
-            rust_target: x86_64-pc-windows-msvc
-            bindgen_target: x86_64-pc-windows-msvc
+        platform: ${{ fromJSON((inputs.retry_platform == 'macos-26' || inputs.retry_platform == 'windows-latest' || inputs.retry_platform == 'ubuntu-22.04') && format('["{0}"]', inputs.retry_platform) || '["macos-26","ubuntu-22.04","windows-latest"]') }}
+
+    env:
+      RUST_TARGET: ${{ matrix.platform == 'macos-26' && 'aarch64-apple-darwin' || matrix.platform == 'windows-latest' && 'x86_64-pc-windows-msvc' || 'x86_64-unknown-linux-gnu' }}
+      BUILD_ARGS: ${{ matrix.platform == 'macos-26' && '--target aarch64-apple-darwin' || '' }}
 
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 120
@@ -38,16 +37,35 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Resolve existing release and check out its exact tag for a retry
+        if: github.event_name == 'workflow_dispatch' && inputs.retry_platform != 'preflight'
+        id: retry
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          tag="v$(node -p "require('./package.json').version")"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq 'select(.draft == false and .prerelease == false) | .id')
+          [[ "$id" =~ ^[0-9]+$ ]]
+          git fetch --depth=1 origin "refs/tags/$tag"
+          git checkout --detach FETCH_HEAD
+          test "v$(node -p "require('./package.json').version")" = "$tag"
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: lts/*
           cache: npm
 
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
+      # ort-sys rc.10 assumes the earlier Cargo OUT_DIR layout when copying native libraries.
+      - name: Install tested Rust toolchain
+        uses: dtolnay/rust-toolchain@1.92.0
         with:
-          targets: ${{ matrix.rust_target }}
+          targets: ${{ env.RUST_TARGET }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
@@ -145,7 +163,7 @@ jobs:
           echo "TAURI_SIGNING_PRIVATE_KEY=${KEY_CANONICAL_B64}" >> "$GITHUB_ENV"
 
       - name: Validate macOS signing secrets (release only)
-        if: startsWith(matrix.platform, 'macos') && github.event_name == 'release'
+        if: startsWith(matrix.platform, 'macos') && (github.event_name == 'release' || steps.retry.outputs.release_id)
         shell: bash
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -243,7 +261,7 @@ jobs:
           else
             echo "LIBCLANG_PATH=/usr/lib/llvm-14/lib" >> $GITHUB_ENV
           fi
-          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=${{ matrix.bindgen_target }}" >> $GITHUB_ENV
+          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=${{ env.RUST_TARGET }}" >> $GITHUB_ENV
 
       # macOS: Use Xcode's libclang for whisper-rs bindgen (more stable than brew llvm)
       - name: Configure Clang (macOS)
@@ -255,7 +273,7 @@ jobs:
           echo "LIBCLANG_PATH=${XCODE_CLANG_LIB}" >> $GITHUB_ENV
           echo "SDKROOT=${SDK_PATH}" >> $GITHUB_ENV
           # Tell bindgen to use the correct SDK and target architecture
-          echo "BINDGEN_EXTRA_CLANG_ARGS=-isysroot ${SDK_PATH} --target=${{ matrix.bindgen_target }}" >> $GITHUB_ENV
+          echo "BINDGEN_EXTRA_CLANG_ARGS=-isysroot ${SDK_PATH} --target=${{ env.RUST_TARGET }}" >> $GITHUB_ENV
           # Set MACOSX_DEPLOYMENT_TARGET to ensure consistent builds
           echo "MACOSX_DEPLOYMENT_TARGET=10.15" >> $GITHUB_ENV
 
@@ -265,13 +283,13 @@ jobs:
         run: |
           choco install llvm -y
           echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
-          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=${{ matrix.bindgen_target }}" >> $env:GITHUB_ENV
+          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=${{ env.RUST_TARGET }}" >> $env:GITHUB_ENV
 
       - name: Install frontend dependencies
         run: npm ci
 
       - name: Build Tauri app (release upload)
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || steps.retry.outputs.release_id
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -285,11 +303,11 @@ jobs:
           BINDGEN_EXTRA_CLANG_ARGS: ${{ env.BINDGEN_EXTRA_CLANG_ARGS }}
           MACOSX_DEPLOYMENT_TARGET: ${{ env.MACOSX_DEPLOYMENT_TARGET }}
         with:
-          releaseId: ${{ github.event.release.id }}
-          args: ${{ matrix.args }}
+          releaseId: ${{ github.event.release.id || steps.retry.outputs.release_id }}
+          args: ${{ env.BUILD_ARGS }}
 
       - name: Build Tauri app (manual preflight)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && !steps.retry.outputs.release_id
         env:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPLE_ID: ${{ startsWith(matrix.platform, 'macos') && secrets.APPLE_ID || '' }}
@@ -300,4 +318,4 @@ jobs:
           SDKROOT: ${{ env.SDKROOT }}
           BINDGEN_EXTRA_CLANG_ARGS: ${{ env.BINDGEN_EXTRA_CLANG_ARGS }}
           MACOSX_DEPLOYMENT_TARGET: ${{ env.MACOSX_DEPLOYMENT_TARGET }}
-        run: npm run tauri build -- ${{ matrix.args }}
+        run: npm run tauri build -- ${{ env.BUILD_ARGS }}
