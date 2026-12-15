@@ -16,7 +16,7 @@ changing the project, and update it when the facts below change.
   `resources/silero_vad.onnx` file. Do not add handoff notes or correspondence
   to bundle resources or compile-time includes.
 
-## v1.3.10 release candidate
+## v1.3.10 changes
 
 - Voice transcripts now wait for local playback, with text fallback and a
   stop control. Ongoing chat overlaps synthesis with saving the exchange.
@@ -25,27 +25,25 @@ changing the project, and update it when the facts below change.
 - Direct Anthropic uses Sonnet 5.5. OpenRouter defaults to DeepSeek V4.1
   Flash 1214 for unset models. Presets also include GLM 5.3 Flash, MiniMax
   M3.1 Flash, Muse Ember 1.1 (free) and GPT-6 Luna. Stored selections remain
-  in effect. The release workflow uses macOS 15 after macOS 14 retirement.
+  in effect. The release workflow uses macOS 26 and pins Rust 1.92.0
+  for compatibility with ort-sys on Windows.
 - Offline checks cover synthetic voice turns. Native playback, recognition,
   provider compatibility and real end-to-end latency still need validation.
 
 ## Current production state
 
-- Latest public release: [`v1.3.9`](https://github.com/rodolfo-terriquez/tama-desktop/releases/tag/v1.3.9),
-  published from commit `5e5a7f5ffe356e218b35b21ada21b36e14671a8e` on
-  2026-09-20.
-- The [`v1.3.9` release workflow](https://github.com/rodolfo-terriquez/tama-desktop/actions/runs/35552449165)
-  passed on macOS, Windows, and Linux. GitHub reports 14 uploaded assets,
-  including installers, updater packages, detached signatures, and
-  `latest.json`. The public release includes primary installers for macOS,
-  Windows, and Linux plus alternate MSI, DEB, and RPM packages. The landing
-  page release selector resolves these assets from the latest GitHub release.
-  The published updater manifest reports version `1.3.9`, has nine platform
-  entries, points every URL at the `v1.3.9` release, and includes
-  a non-empty signature for every entry.
-- The public Apple Silicon DMG matches GitHub's SHA-256 digest. Its Tama app is
-  validly Developer ID signed, accepted by Gatekeeper as notarized, and has a
-  valid stapled notarization ticket.
+- [v1.3.10](https://github.com/rodolfo-terriquez/tama-desktop/releases/tag/v1.3.10)
+  shipped on 2026-12-15 from `3b4fa0d467108f601cade99bf190094f9113a84f`.
+  [Linux](https://github.com/rodolfo-terriquez/tama-desktop/actions/runs/49602602638/job/152749733283)
+  completed in the original workflow.
+  [Windows](https://github.com/rodolfo-terriquez/tama-desktop/actions/runs/49604556429)
+  and [macOS](https://github.com/rodolfo-terriquez/tama-desktop/actions/runs/49604730546)
+  completed from the same tag after a Cargo compatibility fix and an Apple
+  Silicon runner capacity delay.
+- All 14 asset digests matched GitHub. All nine updater entries verified
+  against the public key. The live feed and public Apple Silicon download
+  matched the checked files. The DMG and updater contained identical arm64
+  executables. Both apps passed Developer ID, Gatekeeper and stapler checks.
 - Settings includes discoverable VOICEVOX and selected voice-library credits,
   official terms and source links, and selected-speaker policy loading when the
   local VOICEVOX engine is running.

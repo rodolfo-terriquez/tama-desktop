@@ -65,12 +65,19 @@ Before enabling Windows signing in the release workflow:
 1. Open GitHub `Actions`.
 2. Select workflow `Release`.
 3. Click `Run workflow` (this uses `workflow_dispatch`).
-4. Run against your target branch.
+4. Leave `retry_platform` on `preflight` and run against your target branch.
 5. Confirm all matrix builds pass:
-   - `macos-14` (Apple Silicon)
+   - `macos-26` (Apple Silicon)
    - `ubuntu-22.04`
    - `windows-latest`
 6. If preflight is green, publish the actual GitHub Release to upload artifacts.
+
+## Retry an incomplete release
+
+After the failed platform job has stopped, run the Release workflow on
+`main` with that platform selected. This checks out the published tag for
+the current package version and uploads signed assets to that release.
+Confirm the updater manifest includes every platform after the retry.
 
 ## Post-release verification
 
