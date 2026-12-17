@@ -309,7 +309,7 @@ export interface AccountPreferences {
   reasoningPreference?: ReasoningPreference;
   automaticModelRecovery?: boolean;
   displayMode: "light" | "dark" | "system";
-  ttsEngine: "voicevox" | "sbv2";
+  ttsEngine: "voicevox" | "sbv2" | "irodori";
   ttsVoiceId: string | null;
   ttsSpeechRate?: number;
   sbv2BaseUrl: string;

@@ -336,7 +336,7 @@ function isAccountPreferences(value: unknown): value is AccountPreferences {
     (value.automaticModelRecovery === undefined ||
       typeof value.automaticModelRecovery === "boolean") &&
     (value.displayMode === "light" || value.displayMode === "dark" || value.displayMode === "system") &&
-    (value.ttsEngine === "voicevox" || value.ttsEngine === "sbv2") &&
+    (value.ttsEngine === "voicevox" || value.ttsEngine === "sbv2" || value.ttsEngine === "irodori") &&
     (value.ttsVoiceId === null || isString(value.ttsVoiceId)) &&
     (value.ttsSpeechRate === undefined || isNumber(value.ttsSpeechRate)) &&
     isString(value.sbv2BaseUrl) &&

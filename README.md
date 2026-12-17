@@ -176,7 +176,7 @@ Current app capabilities include:
 - Japanese conversation practice
 - message translation buttons when you need help
 - voice input with local Whisper or OpenAI Whisper API
-- Japanese text-to-speech with VOICEVOX or Style-Bert-VITS2
+- Japanese text-to-speech with VOICEVOX, Style-Bert-VITS2 or local Irodori
 
 ### What You Need Before First Launch
 
@@ -411,7 +411,7 @@ This section is only for development.
 | Local storage | SQLite + localStorage |
 | LLM providers | Anthropic API or OpenRouter |
 | Speech recognition | Local Whisper or OpenAI Whisper API |
-| TTS | VOICEVOX or Style-Bert-VITS2 |
+| TTS | VOICEVOX, Style-Bert-VITS2 or Irodori |
 
 ### Prerequisites
 
@@ -443,6 +443,31 @@ Default endpoint:
 ```text
 http://localhost:50021
 ```
+
+#### Irodori v5 PDD4
+
+On startup, Tama prefers Irodori when its local files are present. If they
+are missing, VOICEVOX setup remains available. Automatic detection repeats
+on each launch until you explicitly choose an engine or voice. A saved
+choice always takes priority. Irodori requires a trusted local
+[speech.cpp release](https://github.com/nyosegawa/speech.cpp/releases) with
+PDD4 and the 48 kHz decoder (v0.19.0 or later). Tama does not download the
+program or weights. Review the [upstream installation guide](https://github.com/nyosegawa/speech.cpp/blob/main/docs/install.md)
+and verify the archive against that release's SHA256SUMS.
+
+| Tama platform | Unpack this build into a dedicated folder |
+| --- | --- |
+| Apple Silicon macOS | macos-arm64-metal, with the executable named `speech` |
+| Windows x64 | windows-x64-vulkan, keeping `speech.exe` and its DLLs together. CPU fallback is available. |
+| Linux x64 | linux-x64-vulkan or linux-x64-cpu, with executable `speech` and its libraries. Check the release's CPU and glibc requirements. |
+
+1. Download [Irodori-TTS-1.3B-PDD-4step-v5-Q8_0.gguf](https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-PDD-4step-GGUF/tree/main) (about 1.76 GB) into a `models` subfolder next to the executable. Review the model card. An existing copy with this filename also works. Keep the program and libraries in place.
+2. Under **Settings → Irodori → Choose runtime folder**, select the folder containing the executable and `models`. This grants permission to execute that local program with your text. Use trusted files only. Alternatively put this layout in `engines/irodori` under Tama's app data directory. A selected folder takes priority and stays local to this device.
+3. Choose **Test Voice**. Irodori uses a fixed bright Japanese caption, seed 42 and the w384-48k decoder. Speech speed follows the conversation setting. Each request starts a local process and sends text on stdin. The player waits for its WAV. Stop cancels the current render. On slower machines a render can exceed the 30-second speech timeout.
+
+If setup fails, check the exact filename, executable permissions, architecture,
+GPU driver and adjacent libraries. Pick the folder again. You can switch to
+VOICEVOX or Style-Bert-VITS2 without losing the last selected voice.
 
 #### Style-Bert-VITS2
 

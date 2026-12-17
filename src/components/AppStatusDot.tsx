@@ -18,6 +18,7 @@ import { useI18n } from "@/i18n";
 const ENGINE_LABELS: Record<TTSEngineType, string> = {
   voicevox: "VOICEVOX",
   sbv2: "Style-Bert-VITS2",
+  irodori: "Irodori",
 };
 
 type DotColor = "green" | "yellow" | "red" | "gray" | "pulse";

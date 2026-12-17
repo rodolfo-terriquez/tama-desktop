@@ -1,6 +1,6 @@
 # Tama Project Status
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 This is the handoff document for active work. Read it before investigating or
 changing the project, and update it when the facts below change.
@@ -15,6 +15,16 @@ changing the project, and update it when the facts below change.
   `dist` frontend, native app binary and icons, and the explicitly configured
   `resources/silero_vad.onnx` file. Do not add handoff notes or correspondence
   to bundle resources or compile-time includes.
+
+## v1.3.11 changes
+
+Unreleased. Fresh profiles prefer local Irodori after startup discovery,
+falling back to VOICEVOX setup without overwriting explicit choices.
+Settings now supports a user-provided speech.cpp runtime and
+Irodori v5 PDD4 Q8_0. No binary or model is bundled. Apple Silicon checks
+covered local WAV generation, speed and cancellation. Desktop release jobs
+include portable layout and child-process tests without model downloads.
+Actual Windows and Linux synthesis and audible playback remain unverified.
 
 ## v1.3.10 changes
 

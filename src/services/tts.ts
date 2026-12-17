@@ -3,12 +3,14 @@
  * All conversation/UI code imports from here — never directly from engine files.
  */
 
+import { irodoriEngine } from "./tts-irodori";
 import { voicevoxEngine } from "./tts-voicevox";
 import { sbv2Engine } from "./tts-sbv2";
 
 // ── Types ──────────────────────────────────────────────
 
-export type TTSEngineType = "voicevox" | "sbv2";
+import { initialEngine, savedEngine, type TTSEngineType } from "./tts-default";
+export type { TTSEngineType } from "./tts-default";
 
 export interface TTSSpeaker {
   name: string;
@@ -149,25 +151,36 @@ export function setStoredSpeechRate(rate: number): number {
   return clamped;
 }
 
+let sessionEngine: TTSEngineType = "voicevox";
+
+export async function discoverSpeechEngine(): Promise<void> {
+  sessionEngine = await initialEngine(localStorage.getItem(STORAGE_KEY_ENGINE), () => irodoriEngine.checkStatus());
+}
+
 export function getStoredEngineType(): TTSEngineType {
-  return (localStorage.getItem(STORAGE_KEY_ENGINE) as TTSEngineType) || "voicevox";
+  return savedEngine(localStorage.getItem(STORAGE_KEY_ENGINE)) ?? sessionEngine;
 }
 
 export function setStoredEngineType(type: TTSEngineType): void {
+  if (getStoredEngineType() !== type) stopCurrentAudio();
   localStorage.setItem(STORAGE_KEY_ENGINE, type);
   window.dispatchEvent(new Event("tts-engine-changed"));
 }
 
-export function getStoredVoiceId(): string | null {
-  return localStorage.getItem(STORAGE_KEY_VOICE);
+function voiceKey(engine: TTSEngineType) {
+  return engine === "voicevox" ? STORAGE_KEY_VOICE : STORAGE_KEY_VOICE + "_" + engine;
 }
 
-export function setStoredVoiceId(id: string): void {
-  localStorage.setItem(STORAGE_KEY_VOICE, id);
+export function getStoredVoiceId(engine = getStoredEngineType()): string | null {
+  return localStorage.getItem(voiceKey(engine));
+}
+
+export function setStoredVoiceId(id: string, engine = getStoredEngineType()): void {
+  localStorage.setItem(voiceKey(engine), id);
 }
 
 export function clearStoredVoiceId(): void {
-  localStorage.removeItem(STORAGE_KEY_VOICE);
+  localStorage.removeItem(voiceKey(getStoredEngineType()));
 }
 
 export function getSBV2BaseUrl(): string {
@@ -196,9 +209,16 @@ export function getEngine(type?: TTSEngineType): TTSEngine {
 // Auto-register built-in engines
 registerEngine(voicevoxEngine);
 registerEngine(sbv2Engine);
+registerEngine(irodoriEngine);
 
 // Migrate legacy VOICEVOX speaker ID to new storage key
 (function migrateLegacyVoiceId() {
+  // Older versions used the same key for both engines.
+  const previous = localStorage.getItem(STORAGE_KEY_VOICE);
+  if (getStoredEngineType() === "sbv2" && previous && !getStoredVoiceId("sbv2")) {
+    setStoredVoiceId(previous, "sbv2");
+    localStorage.removeItem(STORAGE_KEY_VOICE);
+  }
   const LEGACY_KEY = "tama_voicevox_speaker_id";
   const legacy = localStorage.getItem(LEGACY_KEY);
   if (legacy && !localStorage.getItem(STORAGE_KEY_VOICE)) {
@@ -397,7 +417,7 @@ export async function initializeTTS(engineType?: TTSEngineType): Promise<{
   }
 
   const speakers = await engine.getSpeakers();
-  const storedId = getStoredVoiceId();
+  const storedId = getStoredVoiceId(engine.type);
 
   // Try to find stored voice
   if (storedId) {
@@ -425,7 +445,7 @@ export async function initializeTTS(engineType?: TTSEngineType): Promise<{
     );
 
     if (defaultSpeaker && defaultStyle) {
-      setStoredVoiceId(defaultStyle.id);
+      setStoredVoiceId(defaultStyle.id, engine.type);
       return {
         available: true,
         speakerId: defaultStyle.id,
@@ -437,7 +457,7 @@ export async function initializeTTS(engineType?: TTSEngineType): Promise<{
   // Fall back to first available
   if (speakers.length > 0 && speakers[0].styles.length > 0) {
     const id = speakers[0].styles[0].id;
-    setStoredVoiceId(id);
+    setStoredVoiceId(id, engine.type);
     return {
       available: true,
       speakerId: id,
@@ -459,9 +479,11 @@ export async function speak(text: string, options?: SpeakOptions): Promise<void>
   const voiceId = options?.voiceId ?? getStoredVoiceId() ?? undefined;
   const speechRate = clampSpeechRate(options?.speechRate ?? getStoredSpeechRate());
   const interruptionToken = cancelActivePlayback();
-  const sentences = splitIntoSentences(
+  const cleaned = (
     stripSpacesBetweenJapanese(stripJapaneseReadingAnnotations(stripEmoji(text)))
   );
+  const sentences = engine.type === "irodori" && cleaned.trim() && cleaned.length <= 200
+    ? [cleaned] : splitIntoSentences(cleaned);
   if (!sentences.length) return;
 
   const controller = new AbortController();
@@ -547,5 +569,6 @@ export async function getVoicePolicy(
 }
 
 export function setDefaultVoiceId(id: string): void {
+  setStoredEngineType(getStoredEngineType());
   setStoredVoiceId(id);
 }

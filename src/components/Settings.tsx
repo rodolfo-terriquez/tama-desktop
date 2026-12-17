@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef, type ChangeEvent, type ReactNode } from "react";
+import { chooseIrodoriFolder } from "@/services/tts-irodori";
 import { getVersion } from "@tauri-apps/api/app";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -560,15 +561,18 @@ export function Settings() {
     }
   };
 
-  // Load available voices when VOICEVOX is available
+  const voiceRequest = useRef(0);
   const loadVoices = useCallback(async () => {
+    const request = ++voiceRequest.current;
     setLoadingVoices(true);
     try {
       const initialized = await initializeTTS(ttsEngine);
+      if (request !== voiceRequest.current) return;
       setEngineAvailable(initialized.available);
 
       if (initialized.available) {
         const options = await getAllVoiceOptions();
+        if (request !== voiceRequest.current) return;
         setVoiceOptions(options);
         setSelectedVoiceId(initialized.speakerId);
       } else {
@@ -577,7 +581,7 @@ export function Settings() {
     } catch (err) {
       console.error("Failed to load voices:", err);
     } finally {
-      setLoadingVoices(false);
+      if (request === voiceRequest.current) setLoadingVoices(false);
     }
   }, [ttsEngine]);
 
@@ -615,7 +619,7 @@ export function Settings() {
     setMessage({
       type: "success",
       text: t("settings.ttsEngineSet", {
-        engine: engine === "voicevox" ? "VOICEVOX" : "Style-Bert-VITS2",
+        engine: engine === "irodori" ? "Irodori" : engine === "voicevox" ? "VOICEVOX" : "Style-Bert-VITS2",
       }),
     });
     setTimeout(() => setMessage(null), 3000);
@@ -625,12 +629,13 @@ export function Settings() {
     if (testingVoice) return;
     setTestingVoice(true);
     try {
-      await speak("こんにちは！私はあなたの日本語の練習相手です。", {
+      const sample = ttsEngine === "irodori" ? "明日は七時に駅で待ち合わせね。あっ、やっぱり七時半でもいい？" : "こんにちは！私はあなたの日本語の練習相手です。";
+      await speak(sample, {
         voiceId: selectedVoiceId,
       });
     } catch (err) {
       console.error("Failed to test voice:", err);
-      setMessage({ type: "error", text: t("settings.testAudioFailed") });
+      setMessage({ type: "error", text: t(ttsEngine === "irodori" ? "settings.irodoriFailed" : "settings.testAudioFailed") });
       setTimeout(() => setMessage(null), 3000);
     } finally {
       setTestingVoice(false);
@@ -1770,9 +1775,26 @@ export function Settings() {
               >
                 Style-Bert-VITS2
               </button>
+              <button
+                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${ttsEngine === "irodori" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                onClick={() => handleEngineChange("irodori")}
+              >
+                Irodori
+              </button>
             </div>
 
-            {ttsEngine === "voicevox" ? (
+            {ttsEngine === "irodori" ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-muted-foreground">{t("settings.irodoriInfo")}</p>
+                <Button variant="outline" onClick={async () => {
+                  try {
+                    if (await chooseIrodoriFolder()) await loadVoices();
+                  } catch {
+                    setMessage({ type: "error", text: t("settings.irodoriMissing") });
+                  }
+                }}>{t("settings.irodoriFolder")}</Button>
+              </div>
+            ) : ttsEngine === "voicevox" ? (
               <VoicevoxControl />
             ) : (
               <SBV2Control />
@@ -1790,7 +1812,7 @@ export function Settings() {
                   <AlertDescription>
                     {ttsEngine === "voicevox"
                       ? t("settings.voicevoxNotRunning")
-                      : t("settings.sbv2NotRunning")}
+                      : ttsEngine === "irodori" ? t("settings.irodoriMissing") : t("settings.sbv2NotRunning")}
                   </AlertDescription>
                 </Alert>
               ) : voiceOptions.length === 0 ? (

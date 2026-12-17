@@ -288,6 +288,14 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Test local Irodori adapter without downloading weights
+        if: hashFiles('src-tauri/src/irodori_runtime.rs') != ''
+        shell: bash
+        run: |
+          npm test
+          rustc --edition 2021 --test src-tauri/src/irodori_runtime.rs -o "$RUNNER_TEMP/irodori-check.exe"
+          "$RUNNER_TEMP/irodori-check.exe"
+
       - name: Build Tauri app (release upload)
         if: github.event_name == 'release' || steps.retry.outputs.release_id
         uses: tauri-apps/tauri-action@v0
