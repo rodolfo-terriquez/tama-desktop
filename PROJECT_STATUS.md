@@ -18,13 +18,19 @@ changing the project, and update it when the facts below change.
 
 ## v1.3.11 changes
 
-Unreleased. Fresh profiles prefer local Irodori after startup discovery,
+Fresh profiles prefer local Irodori after startup discovery,
 falling back to VOICEVOX setup without overwriting explicit choices.
 Settings now supports a user-provided speech.cpp runtime and
 Irodori v5 PDD4 Q8_0. No binary or model is bundled. Apple Silicon checks
 covered local WAV generation, speed and cancellation. Desktop release jobs
 include portable layout and child-process tests without model downloads.
 Actual Windows and Linux synthesis and audible playback remain unverified.
+
+[v1.3.11](https://github.com/rodolfo-terriquez/tama-desktop/releases/tag/v1.3.11) shipped from `2096414`.
+[All three release jobs](https://github.com/rodolfo-terriquez/tama-desktop/actions/runs/49982980204) passed.
+All 14 asset digests matched. All nine updater entries verified against the
+app key and the live manifest matched. Both macOS packages passed Developer
+ID, Gatekeeper and stapler checks with identical arm64 executables.
 
 ## v1.3.10 changes
 
