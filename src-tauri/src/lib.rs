@@ -1,4 +1,5 @@
 mod irodori;
+mod irodori_install;
 mod irodori_runtime;
 mod tts_manager;
 mod voice_session;
@@ -279,6 +280,7 @@ pub fn run() {
         .manage(WhisperModelState::new())
         .manage(TTSProcessState::new())
         .manage(irodori::Jobs::default())
+        .manage(irodori_install::Installer::default())
         .manage(VoiceSessionState::new())
         .plugin(
             tauri_plugin_sql::Builder::default()
@@ -318,6 +320,9 @@ pub fn run() {
             whisper::delete_whisper_model,
             tts_manager::voicevox_status,
             irodori::irodori_available,
+            irodori_install::irodori_install_supported,
+            irodori_install::install_irodori,
+            irodori_install::cancel_irodori_install,
             irodori::choose_irodori,
             irodori::synthesize_irodori,
             irodori::cancel_irodori,
@@ -346,6 +351,7 @@ pub fn run() {
                 let tts_state = app_handle.state::<TTSProcessState>();
                 tts_manager::shutdown(&tts_state);
                 app_handle.state::<irodori::Jobs>().shutdown();
+                app_handle.state::<irodori_install::Installer>().cancel();
 
                 eprintln!("[tama] Cleanup complete");
             }

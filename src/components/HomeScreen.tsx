@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { Button } from "@/components/ui/button";
+import { IrodoriSetup } from "@/components/IrodoriSetup";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { SCENARIOS, localizeScenario } from "@/data/scenarios";
@@ -362,6 +363,8 @@ export function HomeScreen({
             </Button>
           </div>
         </div>
+
+        <IrodoriSetup home />
 
         <TodayPlanCard
           studyPlan={studyPlan}

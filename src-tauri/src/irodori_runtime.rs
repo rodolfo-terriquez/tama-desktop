@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const MODEL: &str = "Irodori-TTS-1.3B-PDD-4step-v5-Q8_0.gguf";
+pub(crate) const MODEL: &str = "Irodori-TTS-1.3B-PDD-4step-v5-Q8_0.gguf";
 pub(crate) const MISSING: &str =
     "Choose the folder containing speech.cpp and the Irodori v5 PDD4 model.";
 pub(crate) const FAILED: &str = "Check the local speech.cpp runtime, libraries and Irodori model.";

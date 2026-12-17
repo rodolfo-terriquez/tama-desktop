@@ -1,4 +1,4 @@
-//! Only the native folder picker can register a speech.cpp installation.
+//! Register only native folder selections or verified, pinned installations.
 use crate::irodori_runtime::{collect, Job, Runtime, FAILED, MISSING};
 use std::{
     collections::HashMap,
@@ -41,12 +41,7 @@ pub async fn choose_irodori(app: AppHandle) -> Result<bool, String> {
         return Err(MISSING.into());
     }
     let data = app.path().app_data_dir().map_err(|_| MISSING)?;
-    fs::create_dir_all(&data).map_err(|_| MISSING)?;
-    fs::write(
-        data.join("irodori-folder.json"),
-        serde_json::to_vec(&folder).map_err(|_| MISSING)?,
-    )
-    .map_err(|_| "Could not save the Irodori folder.")?;
+    crate::irodori_install::register(&data, &folder)?;
     Ok(true)
 }
 

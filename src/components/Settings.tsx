@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef, type ChangeEvent, type ReactNode } from "react";
-import { chooseIrodoriFolder } from "@/services/tts-irodori";
+import { IrodoriSetup } from "@/components/IrodoriSetup";
+import { useIrodoriInstall } from "@/services/irodori-install";
 import { getVersion } from "@tauri-apps/api/app";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -271,6 +272,7 @@ export function Settings() {
   
   // TTS engine settings
   const [ttsEngine, setTtsEngine] = useState<TTSEngineType>(getStoredEngineType());
+  const irodori = useIrodoriInstall();
   const [engineAvailable, setEngineAvailable] = useState(false);
   const [voiceOptions, setVoiceOptions] = useState<VoiceOption[]>([]);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>(getDefaultVoiceId());
@@ -588,6 +590,20 @@ export function Settings() {
   useEffect(() => {
     loadVoices();
   }, [loadVoices]);
+
+  useEffect(() => {
+    const syncEngine = () => {
+      const active = getStoredEngineType();
+      if (active === ttsEngine) void loadVoices();
+      else {
+        setEngineAvailable(false);
+        setVoiceOptions([]);
+        setTtsEngine(active);
+      }
+    };
+    window.addEventListener("tts-engine-changed", syncEngine);
+    return () => window.removeEventListener("tts-engine-changed", syncEngine);
+  }, [ttsEngine, loadVoices]);
 
   const handleVoiceChange = (voiceId: string) => {
     setSelectedVoiceId(voiceId);
@@ -1754,7 +1770,8 @@ export function Settings() {
         {/* TTS Engine */}
         <Card className={SETTINGS_CARD_CLASSNAME}>
           <CardContent className={`${SETTINGS_CARD_CONTENT_CLASSNAME} space-y-3`}>
-            <div className="flex rounded-lg border overflow-hidden">
+            {!irodori.available && <IrodoriSetup />}
+            <fieldset disabled={!!irodori.progress || irodori.choosing} className="flex rounded-lg border overflow-hidden disabled:opacity-60">
               <button
                 className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
                   ttsEngine === "voicevox"
@@ -1775,25 +1792,17 @@ export function Settings() {
               >
                 Style-Bert-VITS2
               </button>
-              <button
+              {(irodori.available || ttsEngine === "irodori") && <button
                 className={`flex-1 py-2.5 text-sm font-medium transition-colors ${ttsEngine === "irodori" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                disabled={!irodori.available}
                 onClick={() => handleEngineChange("irodori")}
               >
                 Irodori
-              </button>
-            </div>
+              </button>}
+            </fieldset>
 
             {ttsEngine === "irodori" ? (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-muted-foreground">{t("settings.irodoriInfo")}</p>
-                <Button variant="outline" onClick={async () => {
-                  try {
-                    if (await chooseIrodoriFolder()) await loadVoices();
-                  } catch {
-                    setMessage({ type: "error", text: t("settings.irodoriMissing") });
-                  }
-                }}>{t("settings.irodoriFolder")}</Button>
-              </div>
+              irodori.available && <IrodoriSetup />
             ) : ttsEngine === "voicevox" ? (
               <VoicevoxControl />
             ) : (
@@ -1807,12 +1816,12 @@ export function Settings() {
 
               {loadingVoices ? (
                 <p className="pt-3 text-sm text-muted-foreground">{t("settings.loadingVoices")}</p>
-              ) : !engineAvailable ? (
+              ) : !engineAvailable && ttsEngine === "irodori" ? null : !engineAvailable ? (
                 <Alert className="mt-3">
                   <AlertDescription>
                     {ttsEngine === "voicevox"
                       ? t("settings.voicevoxNotRunning")
-                      : ttsEngine === "irodori" ? t("settings.irodoriMissing") : t("settings.sbv2NotRunning")}
+                      : t("settings.sbv2NotRunning")}
                   </AlertDescription>
                 </Alert>
               ) : voiceOptions.length === 0 ? (

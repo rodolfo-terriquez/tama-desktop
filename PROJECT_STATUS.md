@@ -16,6 +16,13 @@ changing the project, and update it when the facts below change.
   `resources/silero_vad.onnx` file. Do not add handoff notes or correspondence
   to bundle resources or compile-time includes.
 
+## v1.3.12 changes
+
+Home and Settings offer an optional Irodori installer. Verified upstream
+downloads and a silent local test precede activation. An isolated Apple
+Silicon run covered cancellation, cleanup and a fresh install. Windows and
+Linux audio remain unverified. Manual setup and VOICEVOX remain available.
+
 ## v1.3.11 changes
 
 Fresh profiles prefer local Irodori after startup discovery,

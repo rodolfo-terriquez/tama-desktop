@@ -153,6 +153,10 @@ export function setStoredSpeechRate(rate: number): number {
 
 let sessionEngine: TTSEngineType = "voicevox";
 
+export function hasSavedSpeechChoice(): boolean {
+  return !!savedEngine(localStorage.getItem(STORAGE_KEY_ENGINE)) || !!getStoredVoiceId();
+}
+
 export async function discoverSpeechEngine(): Promise<void> {
   sessionEngine = await initialEngine(localStorage.getItem(STORAGE_KEY_ENGINE), () => irodoriEngine.checkStatus());
 }

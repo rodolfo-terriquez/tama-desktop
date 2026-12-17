@@ -263,7 +263,7 @@ When you open Tama for the first time:
 1. Choose your interface language.
 2. Choose Anthropic, OpenRouter, or a local model server for conversation AI.
 3. Optionally add an OpenAI key for Whisper API transcription.
-4. In Settings, choose your speech transcription option and voice engine.
+4. Choose **Install Irodori** on Home or in Settings for optional local Japanese speech. You can skip it and choose another engine in Settings.
 5. If you want local speech recognition, download the Whisper model from Settings.
 
 ## Use A Local AI Model
@@ -446,13 +446,24 @@ http://localhost:50021
 
 #### Irodori v5 PDD4
 
-On startup, Tama prefers Irodori when its local files are present. If they
-are missing, VOICEVOX setup remains available. Automatic detection repeats
-on each launch until you explicitly choose an engine or voice. A saved
-choice always takes priority. Irodori requires a trusted local
+Select **Install Irodori** in Settings or on Home for new profiles.
+Allow 2.2 GB of free space for a download of about 1.8 GB. Tama fetches
+the [speech.cpp v0.19.0 runtime](https://github.com/nyosegawa/speech.cpp/releases/tag/v0.19.0)
+from GitHub and the [Q8_0 model](https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-PDD-4step-GGUF/tree/555e378bc9b97d75ea17888bfc2c03dcd256d479)
+from Hugging Face only after you request installation. The installer
+checks both sizes and SHA-256 digests, extracts a fixed list of files into
+a new folder and runs a silent local voice test. Only a successful test
+switches your engine. Cancel or retry without replacing your current setup.
+Speech synthesis stays on your device.
+
+Automatic setup uses Metal on Apple Silicon, Vulkan with CPU fallback on
+Windows x64 and CPU on Linux x64 (AVX2, FMA, F16C and glibc 2.34+).
+Without a saved choice Tama prefers a detected Irodori installation and
+otherwise offers VOICEVOX. You can always switch engines in Settings.
+
+**Manual setup** is also available. Use a trusted local
 [speech.cpp release](https://github.com/nyosegawa/speech.cpp/releases) with
-PDD4 and the 48 kHz decoder (v0.19.0 or later). Tama does not download the
-program or weights. Review the [upstream installation guide](https://github.com/nyosegawa/speech.cpp/blob/main/docs/install.md)
+PDD4 and the 48 kHz decoder (v0.19.0 or later). Review the [upstream installation guide](https://github.com/nyosegawa/speech.cpp/blob/main/docs/install.md)
 and verify the archive against that release's SHA256SUMS.
 
 | Tama platform | Unpack this build into a dedicated folder |
@@ -462,7 +473,7 @@ and verify the archive against that release's SHA256SUMS.
 | Linux x64 | linux-x64-vulkan or linux-x64-cpu, with executable `speech` and its libraries. Check the release's CPU and glibc requirements. |
 
 1. Download [Irodori-TTS-1.3B-PDD-4step-v5-Q8_0.gguf](https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-PDD-4step-GGUF/tree/main) (about 1.76 GB) into a `models` subfolder next to the executable. Review the model card. An existing copy with this filename also works. Keep the program and libraries in place.
-2. Under **Settings → Irodori → Choose runtime folder**, select the folder containing the executable and `models`. This grants permission to execute that local program with your text. Use trusted files only. Alternatively put this layout in `engines/irodori` under Tama's app data directory. A selected folder takes priority and stays local to this device.
+2. In Settings, expand **Manual setup, sources and terms** if shown. Use **Choose runtime folder** to select the folder containing the executable and `models`. This grants permission to execute that local program with your text. Use trusted files only. Alternatively put this layout in `engines/irodori` under Tama's app data directory. A selected folder takes priority and stays local to this device.
 3. Choose **Test Voice**. Irodori uses a fixed bright Japanese caption, seed 42 and the w384-48k decoder. Speech speed follows the conversation setting. Each request starts a local process and sends text on stdin. The player waits for its WAV. Stop cancels the current render. On slower machines a render can exceed the 30-second speech timeout.
 
 If setup fails, check the exact filename, executable permissions, architecture,
@@ -511,6 +522,14 @@ For release and updater signing steps, see [RELEASE_CHECKLIST.md](./RELEASE_CHEC
 Windows releases follow the project's [Code Signing Policy](./CODE_SIGNING_POLICY.md).
 
 ## Third-party credits
+
+### Irodori
+
+Optional downloads come from the upstream publishers. Tama does not
+bundle or mirror the runtime or weights. See the [speech.cpp MIT license](https://github.com/nyosegawa/speech.cpp/blob/v0.19.0/LICENSE)
+(© 2026 Sakasegawa), the Irodori model's [MIT license](https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-PDD-4step-GGUF/blob/555e378bc9b97d75ea17888bfc2c03dcd256d479/LICENSE-MIT)
+(© 2026 Aratako) and the [Apache 2.0 terms](https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-PDD-4step-GGUF/blob/555e378bc9b97d75ea17888bfc2c03dcd256d479/LICENSE-APACHE-2.0).
+Respect consent and avoid impersonation or misleading others about synthetic speech.
 
 ### VOICEVOX
 
