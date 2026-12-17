@@ -1,6 +1,6 @@
 # Tama Project Status
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
 This is the handoff document for active work. Read it before investigating or
 changing the project, and update it when the facts below change.
@@ -22,6 +22,12 @@ Home and Settings offer an optional Irodori installer. Verified upstream
 downloads and a silent local test precede activation. An isolated Apple
 Silicon run covered cancellation, cleanup and a fresh install. Windows and
 Linux audio remain unverified. Manual setup and VOICEVOX remain available.
+
+[v1.3.12](https://github.com/rodolfo-terriquez/tama-desktop/releases/tag/v1.3.12)
+shipped from `49fdb5e`. All three [release jobs](https://github.com/rodolfo-terriquez/tama-desktop/actions/runs/49986711187)
+passed the installer tests. All 14 asset digests and nine updater entries
+verified. The live feed matched. Both Mac packages passed Gatekeeper,
+codesign and stapler checks and contained identical arm64 executables.
 
 ## v1.3.11 changes
 
