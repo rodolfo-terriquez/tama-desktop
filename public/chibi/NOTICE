@@ -1,0 +1,19 @@
+Japanese speech in Tama
+
+Chibi-TTS, Chibi-Yomi, words.tsv and chibi-runtime 0.4.0
+by simulacra-inc. Licensed under the Apache License 2.0 (see LICENSE).
+Chibi-TTS code originated from tiny-voca by Muhammed Nazeem (n4ze3m).
+https://github.com/simulacra-inc/chibi-runtime
+https://huggingface.co/simulacra-inc/chibi-tts
+https://huggingface.co/simulacra-inc/chibi-yomi
+
+Tama modification: tama-int4.gguf (chibi-tts-small+d3) is a modified
+Chibi-TTS model under the Apache License 2.0. The Tama project added
+the synthetic D3 voice, fine-tuned the student for 1,250 steps and
+converted it to INT4 GGUF. Mio and Yamato use chibi-tts-int4.gguf,
+the original upstream model.
+
+Tama's reference voice was designed from text. Training used synthetic
+speech from Irodori-TTS v5 Small PDD4. The teacher weights and audio
+are not distributed with this model. See the teacher's terms at
+https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-PDD-4step-GGUF

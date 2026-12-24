@@ -36,7 +36,7 @@ export function SpeechRateControl({
     };
   }, []);
 
-  if (engineType !== "voicevox") return null;
+  if (engineType !== "voicevox" && engineType !== "chibi") return null;
 
   const isSettingsSize = size === "settings";
 

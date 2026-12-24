@@ -52,6 +52,7 @@ import {
 import {
   type TTSEngineType,
   type VoiceOption,
+  getEngine,
   getStoredEngineType,
   setStoredEngineType,
   getDefaultVoiceId,
@@ -635,7 +636,7 @@ export function Settings() {
     setMessage({
       type: "success",
       text: t("settings.ttsEngineSet", {
-        engine: engine === "irodori" ? "Irodori" : engine === "voicevox" ? "VOICEVOX" : "Style-Bert-VITS2",
+        engine: getEngine(engine).name,
       }),
     });
     setTimeout(() => setMessage(null), 3000);
@@ -1799,9 +1800,17 @@ export function Settings() {
               >
                 Irodori
               </button>}
+              <button
+                className={`flex-1 py-2.5 text-sm font-medium transition-colors ${ttsEngine === "chibi" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                onClick={() => handleEngineChange("chibi")}
+              >
+                Chibi
+              </button>
             </fieldset>
 
-            {ttsEngine === "irodori" ? (
+            {ttsEngine === "chibi" ? (
+              <p className="text-sm text-muted-foreground">{t("settings.chibiInfo")}</p>
+            ) : ttsEngine === "irodori" ? (
               irodori.available && <IrodoriSetup />
             ) : ttsEngine === "voicevox" ? (
               <VoicevoxControl />
@@ -1819,7 +1828,7 @@ export function Settings() {
               ) : !engineAvailable && ttsEngine === "irodori" ? null : !engineAvailable ? (
                 <Alert className="mt-3">
                   <AlertDescription>
-                    {ttsEngine === "voicevox"
+                    {ttsEngine === "chibi" ? t("settings.chibiFailed") : ttsEngine === "voicevox"
                       ? t("settings.voicevoxNotRunning")
                       : t("settings.sbv2NotRunning")}
                   </AlertDescription>
@@ -1828,7 +1837,7 @@ export function Settings() {
                 <p className="pt-3 text-sm text-muted-foreground">{t("settings.noVoices")}</p>
               ) : (
                 <div className="space-y-3 pt-3">
-                  <div className={SETTINGS_TWO_COLUMN_GRID_CLASSNAME}>
+                  <div className={ttsEngine === "chibi" ? undefined : SETTINGS_TWO_COLUMN_GRID_CLASSNAME}>
                     <div className="space-y-1">
                       <label htmlFor="voice-speaker-select" className="text-sm font-medium leading-none">
                         {t("settings.voiceLabel")}
@@ -1852,7 +1861,7 @@ export function Settings() {
                       </div>
                     </div>
 
-                    <div className="space-y-1">
+                    {ttsEngine !== "chibi" && <div className="space-y-1">
                       <label htmlFor="voice-style-select" className="text-sm font-medium leading-none">
                         {t("settings.styleLabel")}
                       </label>
@@ -1877,7 +1886,7 @@ export function Settings() {
                         </select>
                         <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-foreground/80" />
                       </div>
-                    </div>
+                    </div>}
                   </div>
 
                   {selectedVoice && (
@@ -1902,7 +1911,7 @@ export function Settings() {
                 </div>
               )}
 
-              {ttsEngine === "voicevox" && (
+              {(ttsEngine === "voicevox" || ttsEngine === "chibi") && (
                 <div className="mt-3 border-t border-border pt-3">
                   <SettingRow
                     label={t("settings.speechSpeed")}

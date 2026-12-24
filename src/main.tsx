@@ -4,7 +4,6 @@ import { AppErrorBoundary } from './components/AppErrorBoundary.tsx'
 import './styles/fonts.css'
 import './index.css'
 import App from './App.tsx'
-import { discoverSpeechEngine } from './services/tts'
 import { I18nProvider } from './i18n.tsx'
 import { initializeDisplayMode, initializeFontScale } from './services/display.ts'
 
@@ -40,7 +39,6 @@ if (import.meta.env.DEV) {
 async function start() {
   initializeDisplayMode()
   initializeFontScale()
-  await discoverSpeechEngine()
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

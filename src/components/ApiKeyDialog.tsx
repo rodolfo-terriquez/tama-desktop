@@ -28,7 +28,6 @@ import {
   DEFAULT_LOCAL_MODEL,
   type LLMProvider,
 } from "@/services/claude";
-import { setOpenAIApiKey } from "@/services/openai";
 
 interface ApiKeyDialogProps {
   open: boolean;
@@ -50,7 +49,6 @@ export function ApiKeyDialog({ open, onComplete, onSkip }: ApiKeyDialogProps) {
   const [localApiKey, setLocalApiKeyState] = useState("");
   const [localModels, setLocalModels] = useState<string[]>([]);
   const [loadingLocalModels, setLoadingLocalModels] = useState(false);
-  const [openaiKey, setOpenaiKey] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -131,18 +129,7 @@ export function ApiKeyDialog({ open, onComplete, onSkip }: ApiKeyDialogProps) {
       setLocalApiKey(localApiKey);
     }
 
-    // OpenAI key is optional (needed only for OpenAI transcription engine)
-    const trimmedOpenai = openaiKey.trim();
-    if (trimmedOpenai && !trimmedOpenai.startsWith("sk-")) {
-      setError(t("api.errorOpenAiInvalid"));
-      return;
-    }
-
-    // Save everything
     setLLMProvider(provider);
-    if (trimmedOpenai) {
-      setOpenAIApiKey(trimmedOpenai);
-    }
     setError(null);
     onComplete();
   };
@@ -336,34 +323,6 @@ export function ApiKeyDialog({ open, onComplete, onSkip }: ApiKeyDialogProps) {
               </div>
             </>
           )}
-
-          {/* OpenAI key (optional; used for OpenAI Whisper engine) */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">{t("api.openAiKey")}</label>
-            <Input
-              type="password"
-              placeholder="sk-..."
-              value={openaiKey}
-              onChange={(e) => {
-                setOpenaiKey(e.target.value);
-                setError(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleSubmit();
-              }}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("api.openAiHelp")}{" "}
-              <a
-                href="https://platform.openai.com/api-keys"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline hover:text-foreground"
-              >
-                {t("api.getKey")}
-              </a>
-            </p>
-          </div>
 
           {error && <p className="text-destructive text-sm">{error}</p>}
         </div>

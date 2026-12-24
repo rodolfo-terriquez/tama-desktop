@@ -176,7 +176,7 @@ Current app capabilities include:
 - Japanese conversation practice
 - message translation buttons when you need help
 - voice input with local Whisper or OpenAI Whisper API
-- Japanese text-to-speech with VOICEVOX, Style-Bert-VITS2 or local Irodori
+- Japanese text-to-speech with built-in Chibi, VOICEVOX, Style-Bert-VITS2 or local Irodori
 
 ### What You Need Before First Launch
 
@@ -262,9 +262,8 @@ When you open Tama for the first time:
 
 1. Choose your interface language.
 2. Choose Anthropic, OpenRouter, or a local model server for conversation AI.
-3. Optionally add an OpenAI key for Whisper API transcription.
-4. Choose **Install Irodori** on Home or in Settings for optional local Japanese speech. You can skip it and choose another engine in Settings.
-5. If you want local speech recognition, download the Whisper model from Settings.
+3. Japanese playback uses the built-in **Tama** voice. Change it in **Settings**.
+4. For optional microphone input, download Local Whisper in **Settings** or configure an OpenAI key there for API transcription.
 
 ## Use A Local AI Model
 
@@ -411,11 +410,11 @@ This section is only for development.
 | Local storage | SQLite + localStorage |
 | LLM providers | Anthropic API or OpenRouter |
 | Speech recognition | Local Whisper or OpenAI Whisper API |
-| TTS | VOICEVOX, Style-Bert-VITS2 or Irodori |
+| TTS | Chibi, VOICEVOX, Style-Bert-VITS2 or Irodori |
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 22.18+
 - npm
 - Rust toolchain
 
@@ -432,6 +431,20 @@ npm install
 npm run tauri dev
 ```
 
+### Built-in Japanese speech
+
+The default is **Tama**. In **Settings**, select **Chibi**, choose **Tama**, **Mio** or **Yamato**, then try **Test Voice**.
+All three work offline from the first launch on WebViews with WebAssembly SIMD.
+No separate model, runtime or API key is needed for speech. Speech speed applies to practice and replay.
+
+Tama bundles [chibi-runtime 0.4.0](https://github.com/simulacra-inc/chibi-runtime),
+[Chibi-TTS INT4](https://huggingface.co/simulacra-inc/chibi-tts/tree/f1d97065f3bd87586e2af41aef24e9acc8569c95)
+and [Chibi-Yomi INT4 and dictionary](https://huggingface.co/simulacra-inc/chibi-yomi/tree/d76d99c3c193db5bdd3086cb1723e80fb70749fd)
+by simulacra-inc under [Apache 2.0](public/chibi/LICENSE). Mio and Yamato use the original weights.
+The additional [Tama INT4 model](public/chibi/tama-int4.gguf) is a modified Chibi-TTS checkpoint
+with a synthetic D3 voice added through 1,250 fine-tuning steps using Irodori v5 teacher audio.
+See the [speech model notices](public/chibi/NOTICE). The offline test verifies all four asset hashes.
+
 ### Optional Local Voice Setup
 
 #### VOICEVOX
@@ -446,7 +459,7 @@ http://localhost:50021
 
 #### Irodori v5 PDD4
 
-Select **Install Irodori** in Settings or on Home for new profiles.
+Select **Install Irodori** in Settings.
 Allow 2.2 GB of free space for a download of about 1.8 GB. Tama fetches
 the [speech.cpp v0.19.0 runtime](https://github.com/nyosegawa/speech.cpp/releases/tag/v0.19.0)
 from GitHub and the [Q8_0 model](https://huggingface.co/sakasegawa/Irodori-TTS-v5-Small-PDD-4step-GGUF/tree/555e378bc9b97d75ea17888bfc2c03dcd256d479)
@@ -458,8 +471,7 @@ Speech synthesis stays on your device.
 
 Automatic setup uses Metal on Apple Silicon, Vulkan with CPU fallback on
 Windows x64 and CPU on Linux x64 (AVX2, FMA, F16C and glibc 2.34+).
-Without a saved choice Tama prefers a detected Irodori installation and
-otherwise offers VOICEVOX. You can always switch engines in Settings.
+Installing Irodori switches playback to it after a successful test. You can switch engines in Settings.
 
 **Manual setup** is also available. Use a trusted local
 [speech.cpp release](https://github.com/nyosegawa/speech.cpp/releases) with

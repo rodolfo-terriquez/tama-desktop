@@ -80,6 +80,11 @@ export function ThirdPartyCreditsDialog({
 
         <div className="space-y-4 text-sm">
           <section className="space-y-2 rounded-lg border p-4">
+            <h2 className="font-semibold">Chibi · Tama, Mio &amp; Yamato</h2>
+            <p>simulacra-inc · chibi-tts, chibi-yomi, chibi-runtime · Apache 2.0</p>
+            <p>Tama · Chibi-TTS + D3 · INT4 · Apache 2.0</p>
+          </section>
+          <section className="space-y-2 rounded-lg border p-4">
             <div>
               <h2 className="font-semibold">VOICEVOX</h2>
               <p className="mt-1 text-muted-foreground">

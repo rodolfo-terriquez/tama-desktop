@@ -31,7 +31,8 @@ below.
 - **User-configured model servers:** If you select a local or custom
   OpenAI-compatible server, Tama sends requests to the server address you
   configure. That address can be on your device, local network, or the internet.
-- **Local speech services:** VOICEVOX and Style-Bert-VITS2 requests use the local
+- **Local speech services:** Built-in Chibi reads text entirely on the device.
+  VOICEVOX and Style-Bert-VITS2 requests use the local
   service addresses configured in the app unless you replace them with another
   address.
 - **Downloads:** When you request a local Whisper model or VOICEVOX installation,

@@ -28,7 +28,7 @@ import {
   initializeTTS,
   speak,
   stopCurrentAudio,
-  getStoredEngineType,
+  getEngine,
 } from "@/services/tts";
 import { getTranscriptionEngine } from "@/services/transcription";
 import { getVoiceInputMode } from "@/services/voice-input";
@@ -739,7 +739,7 @@ export function VoiceModeScreen({ scenario, onEndSession, onContextChange }: Voi
                   <Badge variant={ttsStatus.available ? "success" : "destructive-soft"}>
                     {ttsStatus.available
                       ? t("scenario.ttsVoice", { voice: getEnglishVoiceDisplayName(ttsStatus.speakerName) })
-                      : t("scenario.ttsOffline", { engine: getStoredEngineType() === "irodori" ? "Irodori" : getStoredEngineType() === "voicevox" ? "VOICEVOX" : "SBV2" })}
+                      : t("scenario.ttsOffline", { engine: getEngine().name })}
                   </Badge>
                 )}
               </div>

@@ -7,6 +7,8 @@ const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig({
+  worker: { format: "es" },
+  optimizeDeps: { exclude: ["chibi-runtime"] },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

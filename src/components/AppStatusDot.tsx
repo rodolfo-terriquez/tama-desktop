@@ -19,6 +19,7 @@ const ENGINE_LABELS: Record<TTSEngineType, string> = {
   voicevox: "VOICEVOX",
   sbv2: "Style-Bert-VITS2",
   irodori: "Irodori",
+  chibi: "Chibi",
 };
 
 type DotColor = "green" | "yellow" | "red" | "gray" | "pulse";

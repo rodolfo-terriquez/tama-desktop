@@ -3,13 +3,14 @@
  * All conversation/UI code imports from here — never directly from engine files.
  */
 
+import { chibiEngine } from "./tts-chibi";
 import { irodoriEngine } from "./tts-irodori";
 import { voicevoxEngine } from "./tts-voicevox";
 import { sbv2Engine } from "./tts-sbv2";
 
 // ── Types ──────────────────────────────────────────────
 
-import { initialEngine, savedEngine, type TTSEngineType } from "./tts-default";
+import { initialEngine, type TTSEngineType } from "./tts-default";
 export type { TTSEngineType } from "./tts-default";
 
 export interface TTSSpeaker {
@@ -151,18 +152,8 @@ export function setStoredSpeechRate(rate: number): number {
   return clamped;
 }
 
-let sessionEngine: TTSEngineType = "voicevox";
-
-export function hasSavedSpeechChoice(): boolean {
-  return !!savedEngine(localStorage.getItem(STORAGE_KEY_ENGINE)) || !!getStoredVoiceId();
-}
-
-export async function discoverSpeechEngine(): Promise<void> {
-  sessionEngine = await initialEngine(localStorage.getItem(STORAGE_KEY_ENGINE), () => irodoriEngine.checkStatus());
-}
-
 export function getStoredEngineType(): TTSEngineType {
-  return savedEngine(localStorage.getItem(STORAGE_KEY_ENGINE)) ?? sessionEngine;
+  return initialEngine(localStorage.getItem(STORAGE_KEY_ENGINE), getStoredVoiceId);
 }
 
 export function setStoredEngineType(type: TTSEngineType): void {
@@ -214,6 +205,7 @@ export function getEngine(type?: TTSEngineType): TTSEngine {
 registerEngine(voicevoxEngine);
 registerEngine(sbv2Engine);
 registerEngine(irodoriEngine);
+registerEngine(chibiEngine);
 
 // Migrate legacy VOICEVOX speaker ID to new storage key
 (function migrateLegacyVoiceId() {
@@ -557,7 +549,7 @@ export async function getAllVoiceOptions(): Promise<VoiceOption[]> {
 }
 
 export function getDefaultVoiceId(): string {
-  return getStoredVoiceId() || "";
+  return getStoredVoiceId() || (getStoredEngineType() === "chibi" ? "tama" : "");
 }
 
 /**
@@ -573,6 +565,8 @@ export async function getVoicePolicy(
 }
 
 export function setDefaultVoiceId(id: string): void {
-  setStoredEngineType(getStoredEngineType());
-  setStoredVoiceId(id);
+  const engine = getStoredEngineType();
+  setStoredVoiceId(id, engine);
+  setStoredEngineType(engine);
+  window.dispatchEvent(new Event("tama-config-changed"));
 }

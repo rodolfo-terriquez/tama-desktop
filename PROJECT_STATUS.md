@@ -1,6 +1,6 @@
 # Tama Project Status
 
-Last updated: 2026-12-17
+Last updated: 2026-12-23
 
 This is the handoff document for active work. Read it before investigating or
 changing the project, and update it when the facts below change.
@@ -15,6 +15,18 @@ changing the project, and update it when the facts below change.
   `dist` frontend, native app binary and icons, and the explicitly configured
   `resources/silero_vad.onnx` file. Do not add handoff notes or correspondence
   to bundle resources or compile-time includes.
+
+## v1.3.13 · built-in Chibi
+
+Fresh profiles use Tama (Chibi-TTS + D3, step 1,250 INT4). Existing engine
+and voice choices take priority. Mio and Yamato use their original weights.
+The app bundles chibi-runtime 0.4.0, both models, Chibi-Yomi, words.tsv and
+the Apache license. Playback requires WebAssembly SIMD. Optional Irodori
+installation and Whisper transcription setup are in Settings. Onboarding
+only configures conversation providers. Local Apple Silicon tests covered
+the native Test Voice control and a separate physical microphone check
+using the same Rust capture and transcription code. The conversation
+microphone UI, Windows and Linux audio remain unverified.
 
 ## v1.3.12 changes
 

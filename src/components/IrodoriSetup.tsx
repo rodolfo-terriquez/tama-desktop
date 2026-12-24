@@ -1,18 +1,13 @@
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useI18n } from "@/i18n";
-import { hasSavedSpeechChoice } from "@/services/tts";
 import { cancelIrodoriInstall, installIrodori, selectLocalFolder, useIrodoriInstall } from "@/services/irodori-install";
-
-const dismissedKey = "tama_irodori_offer_dismissed";
 
 export function IrodoriSetup({ home = false }: { home?: boolean }) {
   const { t } = useI18n();
   const { available, supported, progress, choosing, cancelling, error, cancelled } = useIrodoriInstall();
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem(dismissedKey) === "1");
   const [showResult, setShowResult] = useState(false);
   useEffect(() => {
     if (!home) return;
@@ -29,7 +24,7 @@ export function IrodoriSetup({ home = false }: { home?: boolean }) {
     return <p role="status" className="text-sm font-medium">{t("irodori.ready")}</p>;
   }
   if (available === undefined) return null;
-  if (home && !progress && (available || !supported || dismissed || hasSavedSpeechChoice())) return null;
+  if (home && !progress) return null;
   const percent = progress && progress.total > 0
     ? Math.min(100, Math.floor(100 * progress.received / progress.total))
     : undefined;
@@ -40,7 +35,6 @@ export function IrodoriSetup({ home = false }: { home?: boolean }) {
         <div className="min-w-0 flex-1 basis-56 space-y-1">
           <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
             Irodori
-            {supported && !available && <Badge variant="accent">{t("common.recommended")}</Badge>}
           </div>
           <p className="text-sm text-muted-foreground">{t("settings.irodoriInfo")}</p>
           {!available && supported && !progress && (
@@ -59,10 +53,6 @@ export function IrodoriSetup({ home = false }: { home?: boolean }) {
           <Button variant="outline" disabled={choosing} onClick={selectLocalFolder}>{t("settings.irodoriFolder")}</Button>
         ) : (
           <div className="flex flex-wrap gap-2">
-            {home && <Button variant="ghost" onClick={() => {
-              localStorage.setItem(dismissedKey, "1");
-              setDismissed(true);
-            }}>{t("irodori.later")}</Button>}
             <Button onClick={installIrodori} disabled={choosing}>
               <Download className="size-4" />{t("irodori.install")}
             </Button>
