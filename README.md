@@ -198,27 +198,19 @@ Download the latest build from [Releases](https://github.com/rodolfo-terriquez/t
 
 Choose the file for your system:
 
-- macOS (Apple Silicon): `*_aarch64.dmg`
+- macOS (Apple Silicon): [Tama_aarch64.app.tar.gz](https://github.com/rodolfo-terriquez/tama-desktop/releases/latest/download/Tama_aarch64.app.tar.gz)
 - Windows (x64): `*_x64-setup.exe` or `*_x64_en-US.msi`
 - Linux (x64): `*_amd64.AppImage`, `*_amd64.deb`, or `*.x86_64.rpm`
 
 ### macOS
 
-1. Move `Tama Desktop.app` to `Applications`.
-2. If macOS blocks the app because it is from an unidentified developer, run:
+Already have Tama? Accept the update prompt in the app and restart when installation finishes.
 
-```bash
-xattr -dr com.apple.quarantine "/Applications/Tama Desktop.app"
-```
+For a first installation on Apple Silicon, use the app archive above. The app inside is signed and notarized. macOS may block the separate disk image because the disk image itself has no notarization ticket.
 
-3. Start the app from Terminal once:
-
-```bash
-"/Applications/Tama Desktop.app/Contents/MacOS/tama-desktop"
-```
-
-4. If prompted, open `System Settings -> Privacy & Security` and click `Open Anyway`.
-5. After that, you should be able to launch it normally.
+1. Double-click `Tama_aarch64.app.tar.gz` in Finder to extract `Tama.app`.
+2. Move `Tama.app` to Applications and open it there.
+3. If macOS blocks the app, stop and [report the exact warning](https://github.com/rodolfo-terriquez/tama-desktop/issues).
 
 ### Windows
 
