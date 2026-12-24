@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Chibi assets must match the upstream and local hashes on every platform.
+public/chibi/words.tsv text eol=lf
+public/chibi/*.gguf binary
